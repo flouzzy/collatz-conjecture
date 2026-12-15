@@ -36,6 +36,25 @@ jobs:
         run: |
           lake env lean CollatzDeterministic.lean
 
+      - name: Audit Zero Sorry & Zero Custom Axioms
+        working-directory: test_lean
+        run: |
+          python3 -c '
+          import glob, re, sys
+          files = sorted(glob.glob("Collatz*.lean"))
+          bad = []
+          for f in files:
+              txt = open(f).read()
+              txt = re.sub(r"/-.*?-/", "", txt, flags=re.S)
+              txt = re.sub(r"--.*", "", txt)
+              if re.search(r"\b(sorry|admit)\b", txt) or re.search(r"^\s*axiom\s+", txt, flags=re.M):
+                  bad.append(f)
+          if bad:
+              print("ERROR: Found sorry/admit/custom axiom in:", bad)
+              sys.exit(1)
+          print(f"Audit passed on {len(files)} Lean 4 files: 0 sorry, 0 custom axioms.")
+          '
+
   automerge:
     name: Auto-merge Verified PR
     needs: verify-lean4
